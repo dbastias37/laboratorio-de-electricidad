@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Laboratorio de Circuitos para Niños</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* Paleta con buen contraste y apta para daltónicos (aprox.) */
+    --bg:#0e1323;           /* fondo oscuro */
+    --card:#151b2f;
+    --ink:#eaeefc;          /* texto principal */
+    --muted:#b8c0ea;
+    --brand:#4da3ff;        /* azul accesible */
+    --accent:#ffb02e;       /* naranja */
+    --ok:#24c48e;           /* verde */
+    --warn:#ff6b6b;         /* rojo/alerta */
+    --wire:#6d7bb8;         /* cable inerte */
+    --wire-hot:#ffd166;     /* cable energizado */
+    --wire-glow:rgba(255,209,102,.22);
+    --shadow:0 14px 40px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:Poppins,system-ui,Segoe UI,Roboto,Arial; color:var(--ink);
+    background: radial-gradient(1200px 800px at 60% -10%, #1a2245 0%, #0e1323 50%) fixed, var(--bg);
+  }
+  .app{display:grid; grid-template-columns: 360px 1fr; min-height:100vh; gap:14px; padding:14px;}
+  .panel{
+    background:linear-gradient(180deg, #111730 0%, #0e1429 100%);
+    border:1px solid #24305c; border-radius:16px; padding:16px 14px; box-shadow:var(--shadow);
+  }
+  h1{font-size:20px; margin:0 0 6px; font-weight:800;}
+  .sub{color:var(--muted); font-size:13px; margin-bottom:12px}
+  .stat{
+    display:flex; gap:10px; align-items:center; background:#111a36; border:1px solid #223067;
+    padding:10px 12px; border-radius:12px; margin-bottom:10px;
+  }
+  .pill{padding:6px 10px; border-radius:999px; font-weight:700; font-size:12px}
+  .pill.ok{background:#0f2e24; color:#7ef7c3; border:1px solid #1d6a50}
+  .pill.warn{background:#391517; color:#ffb3b3; border:1px solid #7b2d33}
+  button{
+    appearance:none; border:none; cursor:pointer; font-weight:700; color:#0b1226; background:var(--brand);
+    padding:12px 14px; border-radius:12px; width:100%; margin:6px 0; transition:.2s transform ease;
+  }
+  button:hover{transform:translateY(-1px)}
+  button.secondary{background:#1b2446; color:var(--ink); border:1px solid #2f3a6d}
+  .legend{display:flex; flex-wrap:wrap; gap:8px; margin-top:6px}
+  .legend .tag{font-size:12px; padding:6px 10px; border:1px solid #2a3567; border-radius:10px; color:var(--muted)}
+  .canvas-wrap{position:relative; background:linear-gradient(180deg,#0f1531,#0d1126);
+    border:1px solid #223067; border-radius:16px; overflow:hidden; box-shadow:var(--shadow);
+  }
+  #cv{display:block; width:100%; height:100%; touch-action:none; /* Pointer Events friendly */}
+  .toolbar{
+    display:grid; grid-template-columns: repeat(2,1fr); gap:8px; margin:8px 0 2px;
+  }
+  .comp{
+    display:flex; align-items:center; gap:8px; padding:10px; border:1px solid #223067;
+    border-radius:12px; background:#111a36; cursor:pointer; transition:.15s transform ease;
+  }
+  .comp:hover{transform:translateY(-1px)}
+  .comp .ico{font-size:20px}
+  .help{font-size:12px; color:var(--muted); margin-top:4px}
+  .toast{
+    position:absolute; left:50%; top:12px; transform:translateX(-50%);
+    background:#0e162f; border:1px solid #2b3770; padding:10px 14px; border-radius:12px; font-size:14px;
+    display:none;
+  }
+  .cursor{
+    position:absolute; width:18px; height:18px; border-radius:50%; border:2px solid var(--brand);
+    pointer-events:none; mix-blend-mode:screen; display:none;
+  }
+  .badge{font-size:12px; background:#102243; border:1px solid #2b4ea3; color:#b7ccff; padding:6px 10px; border-radius:10px;}
+  .hr{height:1px; background:#1d2548; margin:10px 0}
+</style>
+</head>
+<body>
+  <div class="app">
+    <aside class="panel" aria-label="Panel de control">
+      <h1>⚡ Laboratorio de Circuitos</h1>
+      <div class="sub">Arma caminos del <b>+</b> al <b>–</b>, enciende componentes y evita la <b>Sobrecarga</b>.</div>
+
+      <div class="stat"><span class="badge">Batería</span>
+        <div style="margin-left:auto;text-align:right">
+          <div style="font-weight:800">3.0 V · 2.0 A máx</div>
+          <div class="help">Corriente total y estado abajo</div>
+        </div>
+      </div>
+
+      <div class="stat" id="meter">
+        <div style="font-weight:800">Consumo: <span id="amps">0.00</span> A</div>
+        <div id="status" class="pill ok" style="margin-left:auto">Listo</div>
+      </div>
+
+      <div class="toolbar" role="group" aria-label="Componentes">
+        <div class="comp" data-add="battery"><span class="ico">🔋</span><div><div><b>Batería</b></div><div class="help">Colócala primero</div></div></div>
+        <div class="comp" data-add="switch"><span class="ico">🎚️</span><div><div><b>Interruptor</b></div><div class="help">Abre/cierra rama</div></div></div>
+        <div class="comp" data-add="led"><span class="ico">🔴</span><div><div><b>LED</b></div><div class="help">Polaridad +/–</div></div></div>
+        <div class="comp" data-add="light"><span class="ico">💡</span><div><div><b>Foco</b></div><div class="help">1.0 A</div></div></div>
+        <div class="comp" data-add="motor"><span class="ico">⚙️</span><div><div><b>Motor</b></div><div class="help">1.5 A</div></div></div>
+        <div class="comp" data-add="wire"><span class="ico">➕</span><div><div><b>Trazo</b></div><div class="help">Une terminales</div></div></div>
+      </div>
+
+      <button id="btn-tutorial">📚 Ver tutorial</button>
+      <button id="btn-reset" class="secondary">🔄 Limpiar todo</button>
+
+      <div class="hr"></div>
+      <div class="legend" aria-label="Leyenda">
+        <span class="tag">Cable inerte</span>
+        <span class="tag" style="border-color:#6c5e1a;color:#eeda9a">Cable con corriente</span>
+        <span class="tag">LED: ánodo = + / cátodo = –</span>
+        <span class="tag">Sobrecarga: consumo &gt; 2 A</span>
+      </div>
+    </aside>
+
+    <main class="canvas-wrap" aria-label="Área de construcción">
+      <canvas id="cv"></canvas>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <div id="cursor" class="cursor"></div>
+    </main>
+  </div>
+
+<script>
+/* ===========================
+   Núcleo del simulador (simplificado, correcto)
+   - Grafo: nodos (terminales) y aristas (cables/switch)
+   - Componentes: 2 terminales (A,B). LED con polaridad (A=ánodo)
+   - Batería: 3 V, 2 A máx
+   - Encendido por rama si hay camino +->A y B->- ; LED respeta polaridad
+   - Sobrecarga si Σ corrientes encendidos > Imax
+   - Dibujo: cables curvos; halo y partículas solo en rutas energizadas
+=========================== */
+
+const $ = (q)=>document.querySelector(q);
+const canvas = $('#cv');
+const ctx = canvas.getContext('2d');
+let W=0,H=0; const DPR = Math.max(1, window.devicePixelRatio||1);
+function resize(){
+  const r = canvas.parentElement.getBoundingClientRect();
+  W = Math.max(640, r.width); H = Math.max(480, r.height);
+  canvas.width = W*DPR; canvas.height = H*DPR; canvas.style.width = W+'px'; canvas.style.height = H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  draw();
+}
+window.addEventListener('resize', resize, {passive:true}); resize();
+
+/* -------- Datos de dominio -------- */
+const BATTERY = { voltage:3.0, imax:2.0 };
+const COMPONENTS = {
+  battery: { icon:'🔋', drawCurrent:0, requiredV:0, label:'Batería' },
+  switch:  { icon:'🎚️', drawCurrent:0, requiredV:0, label:'Interruptor' },
+  led:     { icon:'🔴', drawCurrent:0.02, requiredV:1.8, label:'LED', polarity:true },
+  light:   { icon:'💡', drawCurrent:1.0, requiredV:2.0, label:'Foco' },
+  motor:   { icon:'⚙️', drawCurrent:1.5, requiredV:2.5, label:'Motor' }
+};
+
+/* -------- Modelo visual y grafo -------- */
+let nodes = [];      // {id,x,y,type:'terminal', compId, term:'A'|'B'|'+|'-'}
+let edges = [];      // {id,a:nodeId,b:nodeId, type:'wire'|'switch', enabled:true, points:[{x,y},...]}
+let comps = [];      // {id,type,x,y,termA,termB,isOn,extra}
+let particles = [];  // animación sobre edges energizados
+let mode = null;     // 'place:...' | 'wire' | null
+let drag = null;     // para wires (origen)
+let hoverNode = null;
+let showToastTimer=null;
+
+/* -------- Utilidades -------- */
+const uid = ()=> Math.random().toString(36).slice(2);
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.style.display='block';
+  clearTimeout(showToastTimer); showToastTimer=setTimeout(()=> t.style.display='none', 2200);
+}
+function dist(a,b){const dx=a.x-b.x, dy=a.y-b.y; return Math.hypot(dx,dy)}
+function nearestNode(p, radius=22){
+  let best=null, dmin=radius+1;
+  for(const n of nodes){ const d = dist(p,n); if(d<dmin){ dmin=d; best=n; } }
+  return best;
+}
+
+/* -------- Colocar componentes (dos terminales) -------- */
+function addComponent(type, at){
+  if(type==='battery' && comps.some(c=>c.type==='battery')) { toast('Ya hay una batería'); return; }
+  const id = uid(); const dx=32, dy=0;
+  const c = { id, type, x:at.x, y:at.y, isOn:false, extra:{} };
+  comps.push(c);
+  // crear terminales A/B (para batería: '+' y '–')
+  const A = { id:uid(), x:at.x-40, y:at.y, type:'terminal', compId:id, term:(type==='battery'?'+':'A') };
+  const B = { id:uid(), x:at.x+40, y:at.y, type:'terminal', compId:id, term:(type==='battery'?'-':'B') };
+  nodes.push(A,B);
+  c.termA = A.id; c.termB = B.id;
+}
+
+/* -------- Crear wire/switch edge -------- */
+function addEdge(aId,bId, kind='wire', points){
+  const e = { id:uid(), a:aId, b:bId, type:kind, enabled:true, points:points||[] };
+  edges.push(e);
+  return e;
+}
+
+/* -------- Resolver el circuito -------- */
+function solve(){
+  // Grafo habilitado (ignora switches OFF)
+  const adj = new Map();
+  const enableEdge = (e)=> (e.type!=='switch') || e.enabled;
+  for(const n of nodes) adj.set(n.id, []);
+  for(const e of edges){ if(!enableEdge(e)) continue; adj.get(e.a).push(e.b); adj.get(e.b).push(e.a); }
+
+  // Nodos de batería
+  const bat = comps.find(c=>c.type==='battery');
+  let plus=null, minus=null;
+  if(bat){
+    plus = nodes.find(n=>n.id===bat.termA); // '+'
+    minus = nodes.find(n=>n.id===bat.termB); // '–'
+  }
+
+  // Búsquedas desde + y desde –
+  const reachableFrom = (startId)=>{
+    const seen=new Set(); if(!startId) return seen;
+    const q=[startId]; seen.add(startId);
+    while(q.length){
+      const u=q.shift(); for(const v of adj.get(u)||[]){ if(!seen.has(v)){ seen.add(v); q.push(v);} }
+    }
+    return seen;
+  };
+  const Rplus = reachableFrom(plus?.id);
+  const Rminus= reachableFrom(minus?.id);
+
+  // Estado por componente
+  let totalI = 0;
+  for(const c of comps){
+    if(c.type==='battery'){ c.isOn=true; continue; }
+    // ¿hay camino +→A y B→– (cierre)?
+    const A = nodes.find(n=>n.id===c.termA), B = nodes.find(n=>n.id===c.termB);
+    let closed = Rplus.has(A?.id) && Rminus.has(B?.id);
+    if(c.type==='led' && closed){
+      // LED con polaridad: ánodo=A en +, cátodo=B en –
+      closed = Rplus.has(A.id) && Rminus.has(B.id);
+    }
+    // requisito de tensión: si no hay batería o no llega V suficiente, no enciende
+    let on = !!(bat && closed && BATTERY.voltage >= (COMPONENTS[c.type].requiredV||0));
+    c.isOn = on;
+    if(on) totalI += (COMPONENTS[c.type].drawCurrent||0);
+  }
+
+  // Sobrecarga global
+  const overloaded = totalI > BATTERY.imax + 1e-9;
+  if(overloaded){
+    for(const c of comps){ if(c.type!=='battery') c.isOn=false; }
+    totalI = 0;
+  }
+  // UI
+  $('#amps').textContent = totalI.toFixed(2);
+  const st = $('#status');
+  if(!bat){ st.textContent='Falta batería'; st.className='pill warn'; }
+  else if(overloaded){ st.textContent='⚠️ Sobrecarga'; st.className='pill warn'; }
+  else { st.textContent = comps.some(c=>c.isOn && c.type!=='battery')? '✅ Funcionando' : 'Listo'; st.className='pill ok'; }
+
+  // Partículas: genera en edges que conectan regiones de + y –
+  particles = [];
+  if(bat && !overloaded){
+    for(const e of edges){
+      if(!((e.type!=='switch')||e.enabled)) continue;
+      const aPlus = Rplus.has(e.a), bPlus = Rplus.has(e.b);
+      const aMinus= Rminus.has(e.a), bMinus= Rminus.has(e.b);
+      const hot = (aPlus&&bPlus) || (aMinus&&bMinus) ? false : ( (aPlus&&bMinus) || (bPlus&&aMinus) );
+      if(hot) particles.push({ edgeId:e.id, t:Math.random(), speed:.006+Math.random()*.004 });
+    }
+  }
+}
+
+/* -------- Dibujo -------- */
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  // edges (cables)
+  for(const e of edges){
+    const a = nodeById(e.a), b = nodeById(e.b);
+    const P = e.points.length? e.points : [a, mid(a,b), b];
+    const hot = edgeHot(e);
+    strokePath(P, hot? 'var(--wire-hot)' : 'var(--wire)', hot? 6:5, .95);
+    if(hot){
+      // halo
+      strokePath(P, 'var(--wire-glow)', 12, .75);
+    }
+    // switch dibujado encima
+    if(e.type==='switch'){
+      const m = mid(a,b);
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      ctx.fillStyle = e.enabled ? '#1f6f52' : '#7b2d33';
+      ctx.strokeStyle = '#0b1226';
+      ctx.lineWidth = 2;
+      roundRect(-16,-10,32,20,6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#eaeefc'; ctx.font = '12px Poppins'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(e.enabled? 'ON':'OFF',0,0);
+      ctx.restore();
+    }
+  }
+  // componentes
+  for(const c of comps){
+    drawComponent(c);
+  }
+  // nodos interactivos
+  for(const n of nodes){
+    ctx.beginPath(); ctx.arc(n.x, n.y, 6, 0, Math.PI*2);
+    ctx.fillStyle = (hoverNode && hoverNode.id===n.id)? '#ffd166' : '#2a3567';
+    ctx.fill(); ctx.strokeStyle='#0b1226'; ctx.lineWidth=2; ctx.stroke();
+  }
+  // partículas
+  animateParticles();
+  requestAnimationFrame(draw);
+}
+function strokePath(P, color, width, alpha=1){
+  ctx.save(); ctx.globalAlpha=alpha; ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.strokeStyle=color; ctx.lineWidth=width;
+  ctx.beginPath(); ctx.moveTo(P[0].x,P[0].y);
+  for(let i=1;i<P.length-1;i++){
+    const c = P[i], n = P[i+1];
+    const cx = (c.x+n.x)/2, cy = (c.y+n.y)/2;
+    ctx.quadraticCurveTo(c.x,c.y,cx,cy);
+  }
+  const L = P[P.length-1]; ctx.lineTo(L.x,L.y); ctx.stroke(); ctx.restore();
+}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function nodeById(id){ return nodes.find(n=>n.id===id); }
+function mid(a,b){ return {x:(a.x+b.x)/2, y:(a.y+b.y)/2}; }
+function edgeHot(e){
+  // Un edge está "caliente" si está en una ruta entre zonas + y – (aprox del solve())
+  // Recalcular rápido en base al último solve() usando reach sets es costoso; usamos partículas como indicador visual principal.
+  // Aquí: si cualquier componente conectado en sus extremos está on, lo marcamos caliente
+  const a = nodeById(e.a), b = nodeById(e.b);
+  const ca = comps.find(c=>c.id===a.compId), cb = comps.find(c=>c.id===b.compId);
+  return (ca&&ca.isOn) || (cb&&cb.isOn);
+}
+
+/* -------- Render componentes -------- */
+function drawComponent(c){
+  ctx.save(); ctx.translate(c.x, c.y);
+  // base
+  ctx.fillStyle='#10183a'; ctx.strokeStyle='#25306a'; ctx.lineWidth=2;
+  roundRect(-46,-24,92,48,12); ctx.fill(); ctx.stroke();
+  // icon + rótulo
+  ctx.font='20px Poppins'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle= c.isOn? '#ffd166' : '#b8c0ea';
+  ctx.fillText(COMPONENTS[c.type].icon, 0, -2);
+  ctx.font='12px Poppins'; ctx.fillStyle='#a9b4e8'; ctx.fillText(c.type==='battery'?'Batería':COMPONENTS[c.type].label, 0, 20);
+  if(c.type==='battery'){
+    ctx.font='11px Poppins'; ctx.fillStyle='#7fa8ff'; ctx.fillText('3.0V · 2.0A', 0, 32);
+  }
+  // terminales
+  const A=nodeById(c.termA), B=nodeById(c.termB);
+  drawTerminalLabel(-40,0, (c.type==='battery'?'+':'A'));
+  drawTerminalLabel(40,0, (c.type==='battery'?'-':'B'));
+  ctx.restore();
+}
+function drawTerminalLabel(x,y,txt){
+  ctx.save(); ctx.translate(x,y);
+  ctx.fillStyle='#0b1226'; ctx.beginPath(); ctx.arc(0,0,10,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#2e3b78'; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle='#eaeefc'; ctx.font='12px Poppins'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(txt,0,0);
+  ctx.restore();
+}
+
+/* -------- Interacción: Pointer Events -------- */
+let pointerDown=false;
+let wirePoints=[];
+canvas.addEventListener('pointermove', (ev)=>{
+  const r = canvas.getBoundingClientRect(); const p = {x: ev.clientX - r.left, y: ev.clientY - r.top};
+  hoverNode = nearestNode(p, 24);
+  const cur = $('#cursor'); cur.style.left = (p.x-9)+'px'; cur.style.top = (p.y-9)+'px'; cur.style.display='block';
+  if(pointerDown && mode==='wire' && drag){
+    wirePoints.push(p); draw();
+  }
+});
+canvas.addEventListener('pointerdown', (ev)=>{
+  pointerDown = true;
+  const p = getPoint(ev);
+  if(mode?.startsWith('place:')){
+    const t = mode.split(':')[1];
+    addComponent(t, p);
+    toast((t==='battery'?'Batería':'Componente')+' colocado');
+    mode=null; solve();
+    return;
+  }
+  // wires / toggle switch
+  const hitSwitch = hitTestSwitch(p);
+  if(hitSwitch){
+    hitSwitch.enabled = !hitSwitch.enabled; solve(); return;
+  }
+  if(mode==='wire' || !mode){
+    const n = nearestNode(p, 24);
+    if(n){ drag = n; wirePoints=[n]; mode='wire'; }
+  }
+});
+canvas.addEventListener('pointerup', (ev)=>{
+  pointerDown = false;
+  const p = getPoint(ev);
+  if(mode==='wire' && drag){
+    const n2 = nearestNode(p, 24);
+    if(n2 && n2.id!==drag.id){
+      // Si el usuario está “pintando” un switch, convertir a switch si se mantiene corto
+      const kind = (edgeDistance(wirePoints) < 40)? 'switch' : 'wire';
+      addEdge(drag.id, n2.id, kind, simplify(wirePoints));
+      solve();
+    }
+  }
+  mode=null; drag=null; wirePoints=[];
+});
+function getPoint(ev){ const r = canvas.getBoundingClientRect(); return {x: ev.clientX - r.left, y: ev.clientY - r.top}; }
+function hitTestSwitch(p){
+  // detectar switch sobre el punto medio visual
+  for(const e of edges.filter(x=>x.type==='switch')){
+    const a=nodeById(e.a), b=nodeById(e.b), m=mid(a,b);
+    if(Math.hypot(p.x-m.x, p.y-m.y) < 16) return e;
+  }
+  return null;
+}
+function edgeDistance(P){
+  let d=0; for(let i=1;i<P.length;i++){ d+=dist(P[i-1],P[i]); } return d;
+}
+function simplify(P){
+  // simplificación mínima para suavidad
+  if(P.length<=8) return P;
+  const out=[P[0]]; for(let i=1;i<P.length-1;i+=2) out.push(P[i]); out.push(P[P.length-1]); return out;
+}
+
+/* -------- Partículas -------- */
+function animateParticles(){
+  for(const pt of particles){
+    const e = edges.find(x=>x.id===pt.edgeId); if(!e) continue;
+    const path = e.points.length? e.points : [nodeById(e.a), mid(nodeById(e.a),nodeById(e.b)), nodeById(e.b)];
+    pt.t = (pt.t + pt.speed) % 1;
+    const pos = pointOnPath(path, pt.t);
+    ctx.save();
+    ctx.fillStyle='#ffd166';
+    ctx.shadowColor='#ffd166'; ctx.shadowBlur=12;
+    ctx.beginPath(); ctx.arc(pos.x, pos.y, 3.5, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+}
+function pointOnPath(P, t){
+  // aproximación por longitudes segmentadas
+  const L=[]; let total=0;
+  for(let i=0;i<P.length-1;i++){ const a=P[i], b=P[i+1]; const l=dist(a,b); L.push(l); total+=l; }
+  let d = t*total;
+  for(let i=0;i<L.length;i++){
+    if(d<=L[i]){ const a=P[i], b=P[i+1]; const s=d/L[i]; return {x:a.x+(b.x-a.x)*s, y:a.y+(b.y-a.y)*s}; }
+    d-=L[i];
+  }
+  return P[P.length-1];
+}
+
+/* -------- UI: botones -------- */
+for(const el of document.querySelectorAll('.comp')){
+  el.addEventListener('click', ()=>{
+    const t = el.getAttribute('data-add');
+    if(t==='wire'){ mode='wire'; toast('Dibuja desde un terminal a otro'); return; }
+    mode='place:'+t; toast('Haz clic en el lienzo para colocar '+(t==='battery'?'la batería':'el componente'));
+  });
+}
+$('#btn-reset').addEventListener('click', ()=>{
+  nodes=[]; edges=[]; comps=[]; particles=[]; mode=null; drag=null; hoverNode=null; solve(); toast('Todo limpio');
+});
+$('#btn-tutorial').addEventListener('click', ()=>{
+  const steps = [
+    '1) Coloca la 🔋 Batería.',
+    '2) Dibuja un cable desde el terminal <+> hacia el terminal A de un componente.',
+    '3) Dibuja otro cable desde el terminal B del componente hacia el terminal <–>.',
+    '4) (Opcional) Inserta un 🎚️ Switch en una rama dibujando un trazo corto entre dos terminales.',
+    '¡Listo! Evita la Sobrecarga (>2 A).'
+  ];
+  let i=0; (function loop(){ if(i>=steps.length) return; toast(steps[i++]); setTimeout(loop, 2000); })();
+});
+
+/* -------- Inicial -------- */
+toast('Consejo: los puntos azules son terminales. Une + con – pasando por los componentes.');
+draw(); solve();
+</script>
+</body>
+</html>
